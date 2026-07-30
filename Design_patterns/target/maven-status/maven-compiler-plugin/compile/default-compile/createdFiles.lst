@@ -1,0 +1,9 @@
+singleton\ConnectionPool.class
+org\example\Main.class
+singleton\logger\logger.class
+singleton\connpool_doublechecking.class
+singleton\connpool_protectfromclone.class
+singleton\connpool_eger.class
+singleton\connpool.class
+singleton\ConnectionPoolEnum.class
+singleton\connpool_synchronously.class

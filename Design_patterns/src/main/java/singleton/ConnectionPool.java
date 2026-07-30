@@ -3,6 +3,9 @@ import java.util.*;
 
 public class ConnectionPool {
     public static void main(String[] args) {
+        ConnectionPoolEnum pool=ConnectionPoolEnum.INSTANCE;
+        pool.getConnection();
+        System.out.println(pool.getConnectionCount());
 
 
     }
