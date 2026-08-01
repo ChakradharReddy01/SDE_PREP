@@ -1,0 +1,441 @@
+This is an excellent starting point. Most developers struggle with multithreading because they don't understand the Java Memory Model and object references. If you master these concepts, topics like synchronization, visibility, and race conditions become much easier.
+
+1. Java Memory Overview
+
+When a Java program starts, the JVM creates different memory areas.
+
+                JVM Memory
+
+          +----------------------+
+          |       Heap           |
+          |  Objects             |
+          |  Arrays              |
+          |  Instance variables  |
+          +----------------------+
+
+               Shared by all threads
+
+----------------------------------------------------
+
+        Thread-1              Thread-2
+
+     +---------------+     +---------------+
+     |     Stack     |     |     Stack     |
+     | Method Frames |     | Method Frames |
+     | Local Vars    |     | Local Vars    |
+     | References    |     | References    |
+     +---------------+     +---------------+
+
+2. Stack Memory
+
+Every thread has its own stack.
+
+Whenever a method is called:
+
+A new stack frame is created.
+Local variables are stored.
+Method parameters are stored.
+Return information is stored.
+
+Example:
+
+public void test() {
+    int x = 10;
+    int y = 20;
+}
+
+Stack
+
+----------------
+test()
+
+x = 10
+y = 20
+----------------
+
+After the method finishes,
+
+Frame removed.
+
+The local variables disappear.
+
+3. Heap Memory
+
+Objects are stored inside Heap.
+
+Example
+
+Student s = new Student();
+
+Memory
+
+Stack                    Heap
+
+s ------------->      Student Object
+                       id
+                       name
+                       age
+
+The variable s is not the object.
+
+It only stores the address (reference) of the object.
+
+4. Object Creation
+
+Example
+
+Student s = new Student();
+
+Step 1
+
+Stack
+
+s = ?
+
+Step 2
+
+JVM allocates memory in Heap.
+
+Heap
+
+Student Object
+
+Step 3
+
+Reference returned.
+
+Stack
+
+s ---------> Heap Object
+
+
+5. Method Calls
+
+Example
+
+public class Demo {
+
+    void display() {
+        int x = 100;
+    }
+
+    public static void main(String[] args) {
+
+        Demo d = new Demo();
+
+        d.display();
+    }
+}
+
+Execution
+
+Step 1
+
+main() frame
+
+Stack
+
+main()
+Step 2
+
+Object created
+
+Stack
+
+main()
+
+d -----> Heap
+Step 3
+
+display() called
+
+Stack
+
+display()
+
+x =100
+
+-------------------
+
+main()
+
+d -----> Heap
+Step 4
+
+display() returns
+
+Stack
+
+main()
+
+d -----> Heap
+
+display() frame removed.
+
+
+
+6. Local Variables
+
+Example
+
+void test() {
+
+    int x = 10;
+
+    String name = "Java";
+
+}
+
+Stored in Stack.
+
+Each thread has its own copy.
+
+Example
+
+Thread-1
+
+x =10
+
+-------------
+
+Thread-2
+
+x =10
+
+Completely independent.
+
+
+
+7. Instance Variables
+
+Example
+
+class Employee {
+
+    int salary;
+
+}
+
+Stored inside Heap object.
+
+Heap
+
+Employee
+
+salary
+
+Every object gets its own copy.
+
+Employee-1
+
+salary =100
+
+Employee-2
+
+salary =200
+
+
+
+8. Static Variables
+
+Example
+
+class Demo {
+
+    static int count = 0;
+
+}
+
+Only one copy exists for the entire class.
+
+Method Area
+
+Demo.class
+
+count = 0
+
+Every object shares it.
+
+Object1
+
+count
+
+↓
+
+Method Area
+
+count =0
+
+↑
+
+Object2
+
+Changing it from one thread is visible to all threads (subject to synchronization/visibility rules).
+
+
+
+9. References
+
+This is one of the most important concepts.
+
+Example
+
+Student s1 = new Student();
+
+Student s2 = s1;
+
+Memory
+
+Stack
+
+s1 -------\
+           \
+            ---> Student Object
+
+s2 -------/
+
+Both variables point to the same object.
+
+Changing via one reference affects the same object.
+
+s1.name = "John";
+
+System.out.println(s2.name);
+
+Output
+
+John
+
+
+
+
+10. Garbage Collection Basics
+
+Object becomes eligible for garbage collection when no live references point to it.
+
+Example
+
+Student s = new Student();
+
+s = null;
+
+Before
+
+Stack
+
+s --------> Student Object
+
+After
+
+Stack
+
+s = null
+
+Heap
+
+Student Object
+
+No references exist.
+
+The JVM may reclaim the memory later.
+
+Important: Garbage collection is automatic and nondeterministic.
+Calling System.gc() only requests a collection; it does not guarantee one will happen immediately.
+
+
+
+Practice Question 1: Where are variables stored?
+| Variable Type              | Stored In                                                                         | Shared Between Threads?                           |
+| -------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Local Variable             | Stack                                                                             | No                                                |
+| Method Parameter           | Stack                                                                             | No                                                |
+| Object (Instance) Variable | Heap                                                                              | Yes (if the object is shared)                     |
+| Static Variable            | Class Metadata Area (Method Area/Metaspace)                                       | Yes                                               |
+| Object Reference           | Stack (if it's a local variable) or wherever the reference field itself is stored | Depends on where the reference variable is stored |
+
+
+
+
+Practice Question 2: Why are local variables thread-safe?
+Suppose:
+
+public class Demo {
+
+    void print() {
+
+        int count = 0;
+
+        count++;
+
+        System.out.println(count);
+    }
+
+}
+
+Two threads execute:
+
+Thread-1
+
+Stack
+
+count = 0
+
+↓
+
+count =1
+
+-----------------------
+
+Thread-2
+
+Stack
+
+count =0
+
+↓
+
+count =1
+
+Each thread has its own stack.
+
+They cannot access each other's local variables.
+
+There is no shared memory for count, so there is no possibility of race conditions.
+
+However, consider:
+
+class Demo {
+
+    int count = 0;
+
+    void increment() {
+        count++;
+    }
+
+}
+
+Here, count is an instance variable stored in the heap. If multiple threads share the same Demo object and call increment() concurrently, they can interfere with each other because they are modifying the same shared state.
+
+Interview Summary
+
+Q: Where are local variables stored?
+
+In the thread's stack frame.
+
+Q: Where are objects stored?
+
+In the heap.
+
+Q: Where are instance variables stored?
+
+Inside the object in the heap.
+
+Q: Where are static variables stored?
+
+In the class metadata area (Method Area/Metaspace).
+
+Q: Why are local variables thread-safe?
+
+Because each thread has its own stack, local variables are not shared between threads.
+
+These fundamentals are essential before moving on to the next phase: Processes vs Threads, Thread Lifecycle, and how the JVM creates and manages threads.

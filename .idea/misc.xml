@@ -5,6 +5,7 @@
     <option name="originalFiles">
       <list>
         <option value="$PROJECT_DIR$/Design_patterns/pom.xml" />
+        <option value="$PROJECT_DIR$/Java_MultiThreading/pom.xml" />
       </list>
     </option>
   </component>

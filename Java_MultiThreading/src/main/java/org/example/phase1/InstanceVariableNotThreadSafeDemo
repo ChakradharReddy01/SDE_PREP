@@ -1,0 +1,509 @@
+This is one of the best examples to understand **shared memory**, **threads**, and **race conditions**. Let's go through it line by line.
+
+---
+
+# Code with Detailed Comments
+
+```java
+package org.example.phase1;
+
+// This class demonstrates why instance variables are NOT thread-safe.
+public class InstanceVariableNotThreadSafeDemo {
+
+    // ---------------------------------------------------------
+    // Instance Variable
+    // ---------------------------------------------------------
+    // This variable belongs to the object.
+    // It is stored in HEAP memory.
+    // Since both threads use the SAME object (demo),
+    // both threads share this variable.
+    private int count = 0;
+
+    // ---------------------------------------------------------
+    // Increment Method
+    // ---------------------------------------------------------
+    // This method increases count by 1.
+    // Both threads will execute this method simultaneously.
+    public void increment() {
+
+        // count++ is NOT an atomic operation.
+        //
+        // JVM actually performs:
+        //
+        // Step 1:
+        // Read current value of count
+        //
+        // Step 2:
+        // Add 1
+        //
+        // Step 3:
+        // Store new value back into count
+        //
+        // Since another thread can interrupt between these
+        // steps, incorrect results may occur.
+        count++;
+
+        // Print the thread name and updated value.
+        System.out.println(
+                Thread.currentThread().getName()
+                        + " -> count = " + count);
+    }
+
+    public static void main(String[] args) {
+
+        // ---------------------------------------------------------
+        // Create ONE object
+        // ---------------------------------------------------------
+        //
+        // Heap
+        //
+        // ---------------------
+        // InstanceVariableDemo
+        //
+        // count = 0
+        // ---------------------
+        //
+        // Both threads will share this object.
+        //
+        InstanceVariableNotThreadSafeDemo demo =
+                new InstanceVariableNotThreadSafeDemo();
+
+        // ---------------------------------------------------------
+        // Create Thread-1
+        // ---------------------------------------------------------
+        Thread t1 = new Thread(() -> {
+
+            // Call increment() 10 times.
+            for (int i = 0; i < 10; i++) {
+
+                // Uses SAME object.
+                demo.increment();
+            }
+
+        }, "Thread-1");
+
+        // ---------------------------------------------------------
+        // Create Thread-2
+        // ---------------------------------------------------------
+        Thread t2 = new Thread(() -> {
+
+            // Call increment() 10 times.
+            for (int i = 0; i < 10; i++) {
+
+                // Uses SAME object.
+                demo.increment();
+            }
+
+        }, "Thread-2");
+
+        // ---------------------------------------------------------
+        // Start Thread-1
+        // ---------------------------------------------------------
+        //
+        // start() creates a NEW thread.
+        //
+        // Thread scheduler decides when it runs.
+        //
+        t1.start();
+
+        // Start Thread-2
+        t2.start();
+
+        // ---------------------------------------------------------
+        // Wait for both threads
+        // ---------------------------------------------------------
+        //
+        // Without join(),
+        // main() may finish before
+        // Thread-1 and Thread-2 complete.
+        //
+        try {
+
+            // Wait until Thread-1 finishes.
+            t1.join();
+
+            // Wait until Thread-2 finishes.
+            t2.join();
+
+        } catch (InterruptedException e) {
+
+            e.printStackTrace();
+        }
+
+        // Print final value.
+        System.out.println("\nFinal Count = " + demo.count);
+    }
+}
+```
+
+---
+
+# Step-by-Step Execution
+
+Suppose the initial value is:
+
+```
+count = 0
+```
+
+## Step 1
+
+Main thread creates the object.
+
+```
+Heap
+
+------------------
+Demo Object
+count = 0
+------------------
+```
+
+---
+
+## Step 2
+
+Thread-1 starts.
+
+```
+Thread-1
+
+increment()
+```
+
+It executes
+
+```
+count++;
+```
+
+Internally:
+
+```
+Read count
+
+count = 0
+```
+
+But before writing...
+
+CPU switches to Thread-2.
+
+---
+
+## Step 3
+
+Thread-2 also executes
+
+```
+count++;
+```
+
+It also reads
+
+```
+count = 0
+```
+
+Now both threads have copied `0` into their CPU registers.
+
+```
+Thread-1 Register = 0
+
+Thread-2 Register = 0
+```
+
+---
+
+## Step 4
+
+Thread-1
+
+```
+0 + 1 = 1
+```
+
+Writes
+
+```
+count = 1
+```
+
+Heap
+
+```
+count = 1
+```
+
+---
+
+## Step 5
+
+Thread-2 resumes.
+
+Remember,
+
+It already read
+
+```
+count = 0
+```
+
+So it calculates
+
+```
+0 + 1 = 1
+```
+
+Then writes
+
+```
+count = 1
+```
+
+Again.
+
+---
+
+Notice what happened.
+
+Both threads incremented.
+
+Expected:
+
+```
+0
+
+↓
+
+1
+
+↓
+
+2
+```
+
+Actual:
+
+```
+0
+
+↓
+
+1
+
+↓
+
+1
+```
+
+One increment is lost.
+
+This is called a **lost update**, caused by a **race condition**.
+
+---
+
+# Memory Diagram
+
+```
+                Heap
+        -------------------
+        count = 0
+        -------------------
+            ▲
+            │
+      Shared Object
+       /         \
+      /           \
+Thread-1       Thread-2
+```
+
+Both threads modify the same variable.
+
+---
+
+# What Happens Inside `count++`
+
+Many beginners think:
+
+```
+count++;
+```
+
+is one instruction.
+
+It is not.
+
+It becomes something like:
+
+```java
+int temp = count;   // Read
+
+temp = temp + 1;    // Modify
+
+count = temp;       // Write
+```
+
+Three separate operations.
+
+The JVM can switch threads after any of these.
+
+---
+
+# Why `join()`?
+
+Suppose you remove:
+
+```java
+t1.join();
+t2.join();
+```
+
+Execution may look like:
+
+```
+Thread-1 started
+
+Thread-2 started
+
+Main prints:
+
+Final Count = 3
+```
+
+because the main thread doesn't wait for the worker threads to finish.
+
+With `join()`:
+
+```
+Thread-1 finishes
+
+↓
+
+Thread-2 finishes
+
+↓
+
+Main prints Final Count
+```
+
+---
+
+# Why Is `count` Shared?
+
+Because:
+
+```java
+InstanceVariableNotThreadSafeDemo demo =
+        new InstanceVariableNotThreadSafeDemo();
+```
+
+creates **one object**.
+
+Both threads call:
+
+```java
+demo.increment();
+```
+
+They are using the same object.
+
+```
+Thread-1 -----> demo
+
+Thread-2 -----> demo
+```
+
+One object
+
+One `count`
+
+Shared memory
+
+---
+
+# What If Each Thread Had Its Own Object?
+
+```java
+InstanceVariableNotThreadSafeDemo demo1 =
+        new InstanceVariableNotThreadSafeDemo();
+
+InstanceVariableNotThreadSafeDemo demo2 =
+        new InstanceVariableNotThreadSafeDemo();
+```
+
+Now
+
+```
+Thread-1
+
+demo1
+
+count = 10
+
+
+Thread-2
+
+demo2
+
+count = 10
+```
+
+Different objects.
+
+Different heap memory.
+
+No sharing.
+
+No race condition (for `count`).
+
+---
+
+# Interview Questions
+
+### Q1. Why is `count` not thread-safe?
+
+Because it is an **instance variable stored in the heap**, shared by multiple threads, and `count++` is not an atomic operation.
+
+---
+
+### Q2. Why is `count++` not atomic?
+
+Because it consists of three steps:
+
+1. Read the current value.
+2. Increment it.
+3. Write it back.
+
+A thread switch can occur between these steps.
+
+---
+
+### Q3. Why do we use `join()`?
+
+To make the main thread wait until the worker threads finish executing, ensuring the final value is printed after all increments are complete.
+
+---
+
+### Q4. What would make this code thread-safe?
+
+You can synchronize access to `count`, for example:
+
+```java
+public synchronized void increment() {
+    count++;
+}
+```
+
+or use an `AtomicInteger`:
+
+```java
+private final AtomicInteger count = new AtomicInteger();
+
+public void increment() {
+    System.out.println(Thread.currentThread().getName()
+            + " -> count = " + count.incrementAndGet());
+}
+```
+
+These approaches prevent lost updates when multiple threads modify the shared variable concurrently.
