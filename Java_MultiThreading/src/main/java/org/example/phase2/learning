@@ -1,0 +1,800 @@
+This is the **Phase 2** of your multithreading roadmap. The goal is **not just to know the APIs**, but to understand **how the JVM and OS work together**. This foundation will make synchronization, locks, executors, ForkJoinPool, virtual threads, and concurrent collections much easier later.
+
+---
+
+# Phase 2: Thread Basics (Complete Roadmap)
+
+> **Goal:** Understand how Java threads work internally before learning synchronization.
+
+---
+
+# 1. Process
+
+## What is a Process?
+
+A **process** is an independent program that is currently executing.
+
+Examples:
+
+* Chrome
+* IntelliJ
+* Spotify
+* VS Code
+
+Each of these is a separate process.
+
+A process contains
+
+* Memory
+* Heap
+* Stack
+* Code
+* Threads
+* File descriptors
+* CPU registers
+
+Example
+
+```
+Windows
+
+Chrome.exe
+IntelliJ.exe
+Spotify.exe
+```
+
+Each is independent.
+
+---
+
+## Process Memory
+
+```
++----------------------+
+| Code Segment         |
++----------------------+
+| Static Variables     |
++----------------------+
+| Heap                 |
++----------------------+
+| Stack (Thread 1)     |
+| Stack (Thread 2)     |
+| Stack (Thread 3)     |
++----------------------+
+```
+
+One process
+
+↓
+
+Can have many threads.
+
+---
+
+# 2. Process Lifecycle
+
+Understand the OS lifecycle.
+
+```
+New
+
+↓
+
+Ready
+
+↓
+
+Running
+
+↓
+
+Waiting
+
+↓
+
+Ready
+
+↓
+
+Running
+
+↓
+
+Terminated
+```
+
+Explanation
+
+### New
+
+Process created.
+
+### Ready
+
+Waiting for CPU.
+
+### Running
+
+CPU executing instructions.
+
+### Waiting
+
+Waiting for
+
+* Disk
+* Network
+* User input
+
+### Terminated
+
+Execution finished.
+
+---
+
+# 3. Context Switching
+
+One CPU cannot execute multiple threads simultaneously (ignoring multicore).
+
+OS rapidly switches.
+
+Example
+
+```
+CPU
+
+Thread A
+
+↓
+
+Thread B
+
+↓
+
+Thread C
+
+↓
+
+Thread A
+```
+
+This switching is called
+
+**Context Switching**
+
+---
+
+## What is saved?
+
+OS saves
+
+* Program Counter
+* Registers
+* Stack Pointer
+
+Then loads another thread.
+
+---
+
+## Cost
+
+Context switching is expensive because
+
+* CPU cache misses
+* Register save/restore
+* Scheduler overhead
+
+Too many threads
+
+↓
+
+Poor performance.
+
+---
+
+# 4. Memory Isolation
+
+Every process has its own memory.
+
+Example
+
+```
+Process A
+
+Heap = 500MB
+
+Process B
+
+Heap = 1GB
+```
+
+Process A cannot access Process B memory directly.
+
+Advantages
+
+* Security
+* Stability
+* Crash isolation
+
+---
+
+# 5. What is a Thread?
+
+A thread is the **smallest unit of execution inside a process**.
+
+Example
+
+```
+Chrome Process
+
+   Thread 1
+   Thread 2
+   Thread 3
+```
+
+Each thread executes independently.
+
+---
+
+## Thread Memory
+
+Each thread has
+
+Own
+
+* Stack
+* Program Counter
+* Registers
+
+Shared
+
+* Heap
+* Static variables
+* Objects
+
+Diagram
+
+```
+Process
+
+        Heap
+      /  |   \
+
+Thread1 Thread2 Thread3
+
+ Stack    Stack    Stack
+```
+
+---
+
+# 6. Process vs Thread
+
+| Process             | Thread                            |
+| ------------------- | --------------------------------- |
+| Independent program | Execution unit                    |
+| Heavyweight         | Lightweight                       |
+| Own memory          | Shared memory                     |
+| Slow creation       | Fast creation                     |
+| IPC required        | Direct communication              |
+| Crash isolated      | One bad thread can affect process |
+
+---
+
+# 7. Why Threads are Called Lightweight?
+
+Creating a process requires
+
+* New address space
+* Memory allocation
+* OS resources
+
+Creating a thread only requires
+
+* New stack
+* Registers
+* Program Counter
+
+Heap already exists.
+
+Hence
+
+**Lightweight Process**
+
+---
+
+# 8. Shared Memory
+
+Example
+
+```
+class Counter {
+
+    int count;
+}
+```
+
+Two threads
+
+```
+Thread A
+
+count++
+
+Thread B
+
+count++
+```
+
+Both access the same heap object.
+
+This is why synchronization becomes necessary.
+
+---
+
+# 9. Thread Lifecycle
+
+Java Thread States
+
+```
+NEW
+
+↓
+
+RUNNABLE
+
+↓
+
+BLOCKED
+
+↓
+
+WAITING
+
+↓
+
+TIMED_WAITING
+
+↓
+
+TERMINATED
+```
+
+---
+
+## NEW
+
+```
+Thread t = new Thread();
+```
+
+Thread object exists.
+
+OS thread not created.
+
+---
+
+## RUNNABLE
+
+```
+t.start();
+```
+
+Thread eligible to run.
+
+OS scheduler decides when it executes.
+
+Important:
+
+RUNNABLE does **not** mean it is currently running.
+
+It means
+
+* Ready
+* Running
+
+Java combines both.
+
+---
+
+## BLOCKED
+
+Waiting for monitor lock.
+
+Example
+
+```
+synchronized(lock){
+
+}
+```
+
+If another thread owns the lock
+
+↓
+
+Current thread becomes
+
+BLOCKED
+
+---
+
+## WAITING
+
+Waiting forever.
+
+Example
+
+```
+join()
+
+wait()
+
+LockSupport.park()
+```
+
+Needs another thread to wake it.
+
+---
+
+## TIMED_WAITING
+
+Waiting for a specified time.
+
+Examples
+
+```
+sleep(1000)
+
+join(1000)
+
+wait(1000)
+```
+
+Automatically wakes after timeout.
+
+---
+
+## TERMINATED
+
+Execution finished.
+
+```
+run() completed
+```
+
+Cannot restart.
+
+---
+
+# 10. Creating Threads
+
+---
+
+## Method 1
+
+Extend Thread
+
+```java
+class MyThread extends Thread {
+
+    @Override
+    public void run() {
+        System.out.println("Running");
+    }
+
+    public static void main(String[] args) {
+        new MyThread().start();
+    }
+}
+```
+
+---
+
+## Method 2 (Preferred)
+
+Implement Runnable
+
+```java
+class Task implements Runnable {
+
+    @Override
+    public void run() {
+        System.out.println("Task");
+    }
+
+    public static void main(String[] args) {
+
+        Thread t = new Thread(new Task());
+
+        t.start();
+    }
+}
+```
+
+---
+
+## Why Runnable is Preferred?
+
+Because Java supports only single inheritance.
+
+Bad
+
+```
+extends Thread
+```
+
+Cannot extend another class.
+
+Good
+
+```
+extends Employee
+
+implements Runnable
+```
+
+Task and Thread are separated.
+
+Better design.
+
+---
+
+# 11. Callable
+
+Runnable
+
+```
+No return
+
+No checked exception
+```
+
+Callable
+
+```
+Returns value
+
+Throws Exception
+```
+
+Example
+
+```java
+Callable<Integer> task = () -> {
+
+    return 100;
+};
+```
+
+---
+
+# 12. Future
+
+Future represents a result available in the future.
+
+```java
+ExecutorService service =
+        Executors.newSingleThreadExecutor();
+
+Future<Integer> future =
+        service.submit(() -> 10);
+
+System.out.println(future.get());
+```
+
+Output
+
+```
+10
+```
+
+`future.get()` blocks until the computation completes.
+
+---
+
+# 13. Why Callable Exists?
+
+Runnable
+
+```java
+void run();
+```
+
+Cannot
+
+* Return value
+* Throw checked exceptions
+
+Callable
+
+```java
+V call() throws Exception;
+```
+
+Can
+
+* Return object
+* Throw checked exceptions
+
+---
+
+# 14. Thread Methods
+
+---
+
+## start()
+
+Creates a new thread.
+
+```
+NEW
+
+↓
+
+RUNNABLE
+```
+
+Never calls `run()` directly on the current thread.
+
+---
+
+## run()
+
+Contains thread logic.
+
+Calling directly
+
+```java
+t.run();
+```
+
+does **not** create a new thread.
+
+Runs in current thread.
+
+---
+
+## sleep()
+
+Pauses current thread.
+
+```java
+Thread.sleep(1000);
+```
+
+State
+
+```
+TIMED_WAITING
+```
+
+Does **not** release synchronized locks.
+
+---
+
+## yield()
+
+Hints the scheduler:
+
+"I am willing to let another runnable thread execute."
+
+Not guaranteed.
+
+---
+
+## join()
+
+Waits for another thread to finish.
+
+```java
+t.join();
+```
+
+Current thread enters
+
+```
+WAITING
+```
+
+---
+
+## interrupt()
+
+Requests interruption.
+
+It does **not** forcibly stop a thread.
+
+Instead, it:
+
+* Sets the interrupted status.
+* Causes methods like `sleep()`, `wait()`, and `join()` to throw `InterruptedException`.
+
+Example:
+
+```java
+t.interrupt();
+```
+
+---
+
+## isAlive()
+
+Checks whether a thread has started and has not yet terminated.
+
+```java
+t.isAlive();
+```
+
+Returns
+
+```
+true
+
+or
+
+false
+```
+
+---
+
+## currentThread()
+
+Returns the currently executing thread.
+
+```java
+Thread.currentThread().getName();
+```
+
+---
+
+## setPriority()
+
+Suggests thread priority to the scheduler.
+
+```java
+t.setPriority(Thread.MAX_PRIORITY);
+```
+
+Priority values
+
+```
+1
+
+5
+
+10
+```
+
+Modern JVMs and operating systems often ignore or only weakly honor thread priorities, so don't rely on them for program correctness.
+
+---
+
+# Internal Behavior Summary
+
+| Method            | Creates New Thread | Blocks Caller               | Releases Lock | State Change                                       |
+| ----------------- | ------------------ | --------------------------- | ------------- | -------------------------------------------------- |
+| `start()`         | ✅                  | ❌                           | ❌             | NEW → RUNNABLE                                     |
+| `run()`           | ❌                  | ❌                           | ❌             | No new thread                                      |
+| `sleep()`         | ❌                  | Yes (current thread pauses) | ❌             | TIMED_WAITING                                      |
+| `yield()`         | ❌                  | Maybe                       | ❌             | RUNNABLE                                           |
+| `join()`          | ❌                  | ✅                           | N/A           | WAITING / TIMED_WAITING                            |
+| `interrupt()`     | ❌                  | ❌                           | ❌             | Sets interrupt status or wakes interruptible waits |
+| `isAlive()`       | ❌                  | ❌                           | ❌             | Query only                                         |
+| `currentThread()` | ❌                  | ❌                           | ❌             | Query only                                         |
+| `setPriority()`   | ❌                  | ❌                           | ❌             | Scheduler hint                                     |
+
+# Hands-on Practice Plan
+
+To build intuition, implement these programs in order:
+
+1. Print the current thread name using `currentThread()`.
+2. Compare `start()` vs `run()` and observe the output.
+3. Create threads using both `Thread` and `Runnable`.
+4. Use `join()` to ensure one thread finishes before another.
+5. Demonstrate `sleep()` and observe the `TIMED_WAITING` state.
+6. Use `interrupt()` to stop a sleeping thread gracefully.
+7. Print thread states (`getState()`) at different stages of execution.
+8. Submit a `Callable` to an `ExecutorService` and retrieve the result with `Future`.
+9. Experiment with `yield()` and note that its effect is scheduler-dependent.
+10. Try different thread priorities and observe whether they affect execution on your system.
+
+Once you're comfortable with these concepts, you'll be ready for **Phase 3: Thread Safety and Synchronization**, where you'll learn about race conditions, the `synchronized` keyword, intrinsic locks, monitors, and the Java Memory Model.
