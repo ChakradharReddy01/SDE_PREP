@@ -1,4 +1,4 @@
-package singleton;
+package creational.singleton;
 
 public class connpool_protectfromclone implements Cloneable{
     private static connpool_protectfromclone instance;

@@ -1,5 +1,6 @@
-package singleton;
+package creational.singleton.logger;
 
+import creational.singleton.ConnectionPoolEnum;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

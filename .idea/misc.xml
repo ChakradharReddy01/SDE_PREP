@@ -7,11 +7,13 @@
         <option value="$PROJECT_DIR$/Design_patterns/pom.xml" />
         <option value="$PROJECT_DIR$/Java_MultiThreading/pom.xml" />
         <option value="$PROJECT_DIR$/freecodecamp_multithreading/pom.xml" />
+        <option value="$PROJECT_DIR$/Recursion/pom.xml" />
       </list>
     </option>
     <option name="ignoredFiles">
       <set>
         <option value="$PROJECT_DIR$/Java_MultiThreading/pom.xml" />
+        <option value="$PROJECT_DIR$/Recursion/pom.xml" />
       </set>
     </option>
   </component>

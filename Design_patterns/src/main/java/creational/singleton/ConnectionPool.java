@@ -1,5 +1,4 @@
-package singleton;
-import java.util.*;
+package creational.singleton;
 
 public class ConnectionPool {
     public static void main(String[] args) {
