@@ -1,5 +1,8 @@
-D:\SDE_PREP\Design_patterns\src\main\java\org\example\Main.java
-D:\SDE_PREP\Design_patterns\src\main\java\singleton\ConnectionPool.java
-D:\SDE_PREP\Design_patterns\src\main\java\singleton\ConnectionPoolEnum.java
-D:\SDE_PREP\Design_patterns\src\main\java\singleton\connpool_protectfromclone.java
-D:\SDE_PREP\Design_patterns\src\main\java\singleton\logger\logger.java
+/Users/chakradhar/Desktop/SDE_PREP/Design_patterns/src/main/java/creational/builderpattern/DataStore.java
+/Users/chakradhar/Desktop/SDE_PREP/Design_patterns/src/main/java/creational/builderpattern/Database.java
+/Users/chakradhar/Desktop/SDE_PREP/Design_patterns/src/main/java/creational/builderpattern/DatabaseType.java
+/Users/chakradhar/Desktop/SDE_PREP/Design_patterns/src/main/java/creational/singleton/ConnectionPool.java
+/Users/chakradhar/Desktop/SDE_PREP/Design_patterns/src/main/java/creational/singleton/ConnectionPoolEnum.java
+/Users/chakradhar/Desktop/SDE_PREP/Design_patterns/src/main/java/creational/singleton/connpool_protectfromclone.java
+/Users/chakradhar/Desktop/SDE_PREP/Design_patterns/src/main/java/creational/singleton/logger/logger.java
+/Users/chakradhar/Desktop/SDE_PREP/Design_patterns/src/main/java/org/example/Main.java
