@@ -1,0 +1,463 @@
+Good attempt. You have the **basic Builder idea**, but there are several important issues—especially around **immutability, validation, and static state**.
+
+I'll review this as an interview code review.
+
+## 1. What you did correctly ✅
+
+### Builder is separated from `Order`
+
+```java
+public static BuilderOrder createOrder(){
+    return new BuilderOrder();
+}
+```
+
+Good. You're hiding the constructor:
+
+```java
+private Order(){
+
+}
+```
+
+That's aligned with the Builder pattern.
+
+### You used defensive copying here
+
+```java
+order.items = new ArrayList<>(items);
+```
+
+Good instinct. This prevents the builder from directly holding the caller's original list.
+
+### Fluent API
+
+This is also correct:
+
+```java
+public BuilderOrder setCustomerName(String customerName){
+    order.customerName=customerName;
+    return this;
+}
+```
+
+It allows:
+
+```java
+Order.createOrder()
+     .setCustomerName(...)
+     .setItems(...)
+     .build();
+```
+
+---
+
+# 2. Biggest problem: `static Order order` ❌
+
+You have:
+
+```java
+static class BuilderOrder{
+    private static Order order;
+```
+
+This is a serious problem.
+
+Because `order` is **static**, all builders share the same `Order`.
+
+For example:
+
+```java
+BuilderOrder builder1 = Order.createOrder();
+BuilderOrder builder2 = Order.createOrder();
+
+builder1.setCustomerName("A");
+builder2.setCustomerName("B");
+```
+
+Both builders modify the **same Order object**.
+
+That's not what we want.
+
+It should be:
+
+```java
+private final Order order;
+```
+
+or, even better, the builder should contain its **own fields**, rather than constructing a partially mutable `Order`.
+
+---
+
+# 3. Your `Order` is not actually immutable ❌
+
+You have:
+
+```java
+private List<Items> items;
+```
+
+Then:
+
+```java
+finalorder.items = order.items;
+```
+
+So both objects point to the **same list**.
+
+For example:
+
+```java
+Order order = ...;
+
+items.add(new Items(...));
+```
+
+The order can potentially change because it shares the list.
+
+For immutable objects, you should do something like:
+
+```java
+this.items = List.copyOf(builder.items);
+```
+
+or:
+
+```java
+this.items = Collections.unmodifiableList(
+        new ArrayList<>(builder.items)
+);
+```
+
+---
+
+# 4. Your `build()` creates another Order unnecessarily ❌
+
+You currently do:
+
+```java
+Order finalorder = new Order();
+
+finalorder.orderId = order.orderId;
+finalorder.customerName = order.customerName;
+...
+```
+
+This is a sign that the design is getting complicated.
+
+A much cleaner Builder implementation is:
+
+```java
+private Order(Builder builder) {
+    this.orderId = builder.orderId;
+    this.customerName = builder.customerName;
+    ...
+}
+```
+
+Then:
+
+```java
+public Order build() {
+    validate();
+    return new Order(this);
+}
+```
+
+This is the **standard Builder pattern**.
+
+---
+
+# 5. Validation bug ❌
+
+You have:
+
+```java
+if(order.customerName==null ||
+   order.items==null ||
+   order.shoppingaddress==null ||
+   order.billingAddress==null ){
+    return false;
+}
+```
+
+But then:
+
+```java
+boolean isvalidate=false;
+
+try {
+    isvalidate=validate();
+}catch (Exception e){
+    throw new RuntimeException();
+}
+```
+
+You never actually check `isvalidate`.
+
+So even if validation returns:
+
+```java
+false
+```
+
+the order is still created.
+
+For example:
+
+```java
+Order.createOrder()
+     .setCustomerName(null)
+     .build();
+```
+
+Your `build()` continues creating the object.
+
+You need:
+
+```java
+if (!validate()) {
+    throw new IllegalArgumentException("Invalid order");
+}
+```
+
+---
+
+# 6. `discountPercentage` validation is missing ❌
+
+The requirement was:
+
+> discount must be between 0 and 50.
+
+You currently have:
+
+```java
+public BuilderOrder setDiscountPercentage(int discountPercentage){
+    order.discountPercentage=discountPercentage;
+    return this;
+}
+```
+
+You need validation:
+
+```java
+if (discountPercentage < 0 || discountPercentage > 50) {
+    throw new IllegalArgumentException(
+        "Discount must be between 0 and 50"
+    );
+}
+```
+
+You can validate either inside the setter or inside `build()`.
+
+For interview purposes, I prefer **final validation inside `build()`**.
+
+---
+
+# 7. `items` must contain at least one element ❌
+
+You check:
+
+```java
+order.items == null
+```
+
+But this is still allowed:
+
+```java
+items = new ArrayList<>();
+```
+
+You need:
+
+```java
+items == null || items.isEmpty()
+```
+
+---
+
+# 8. `paymentMethods` vs requirement
+
+The question asked for:
+
+```text
+paymentMethod
+```
+
+but you implemented:
+
+```java
+private List<PaymentMethods> paymentMethods;
+```
+
+That's not necessarily wrong if you intentionally want multiple payment methods, but it doesn't match the original requirement.
+
+Also, I'd recommend:
+
+```java
+private String paymentMethod;
+```
+
+for this exercise.
+
+---
+
+# 9. `orderId++` is incorrect ❌
+
+You have:
+
+```java
+private long orderId = 0;
+```
+
+and:
+
+```java
+order.orderId++;
+```
+
+Every new builder starts with the static/shared problem, and even after fixing that, each new `Order` would effectively start from `0`.
+
+If the builder is supposed to receive:
+
+```java
+Order.Builder("ORD-101", "Chakradhar")
+```
+
+then `orderId` should be supplied by the caller.
+
+---
+
+# 10. Naming improvements
+
+Java convention:
+
+```java
+shoppingaddress
+cupon
+giftwrap
+```
+
+should be:
+
+```java
+shippingAddress
+couponCode
+giftWrap
+```
+
+Also:
+
+```java
+Items
+PaymentMethods
+BuilderOrder
+```
+
+would preferably be:
+
+```java
+Item
+PaymentMethod
+Builder
+```
+
+Classes normally use singular nouns.
+
+---
+
+# The design I want you to aim for
+
+Think about the flow like this:
+
+```text
+                Builder
+                   |
+                   | set fields
+                   v
+          +------------------+
+          |  Builder fields  |
+          +------------------+
+                   |
+                  build()
+                   |
+                   v
+             validate()
+                   |
+                   v
+          +------------------+
+          |      Order       |
+          |   immutable      |
+          +------------------+
+```
+
+The important idea is:
+
+> **Builder is mutable. Order is immutable.**
+
+Your current design is:
+
+```text
+Builder
+   |
+   v
+mutable Order
+   |
+   v
+copy to another Order
+```
+
+That's what I would change.
+
+---
+
+## Your next attempt 🎯
+
+Don't copy my implementation yet.
+
+Refactor your code with these **5 rules**:
+
+1. `Builder` should have its **own fields**.
+2. `Order` should have a constructor accepting `Builder`.
+3. `build()` should simply do:
+
+   ```java
+   validate();
+   return new Order(this);
+   ```
+4. `Order` fields should be `final`.
+5. `items` should be defensively copied so the final `Order` cannot be modified externally.
+
+Also make sure these work:
+
+```java
+Order order = new Order.Builder("ORD-101", "Chakradhar")
+        .items(items)
+        .shippingAddress("Bangalore")
+        .billingAddress("Hyderabad")
+        .discount(20)
+        .giftWrap(true)
+        .build();
+```
+
+and:
+
+```java
+Order order = new Order.Builder("ORD-102", "Chakradhar")
+        .items(items)
+        .shippingAddress("Bangalore")
+        .billingAddress("Hyderabad")
+        .build();
+```
+
+but this should fail:
+
+```java
+new Order.Builder("ORD-103", "Chakradhar")
+        .items(new ArrayList<>())
+        .shippingAddress("Bangalore")
+        .billingAddress("Hyderabad")
+        .build();
+```
+
+**Try the refactoring yourself.** This version will give you much stronger Builder-pattern understanding than simply memorizing the standard implementation.

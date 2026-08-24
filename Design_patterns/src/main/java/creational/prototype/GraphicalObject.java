@@ -1,5 +1,6 @@
 package creational.prototype;
 
-public interface ObjectClonable {
-    
+public interface GraphicalObject {
+    GraphicalObject clone();
+
 }

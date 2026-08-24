@@ -1,4 +1,7 @@
 package creational.builderpattern;
+import creational.builderpattern.database.DataStore;
+import creational.builderpattern.database.Database;
+import creational.builderpattern.database.DatabaseType;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -66,6 +69,11 @@ public class DatabaseBuilderTest {
                 dataStore.getType(),
                 "If host setter called, host should be localhost");
     }
+
+//    @Test(expected = RuntimeException.class)
+//    public void testDatabaseBuilder2(){
+//        DataStore.builder().build();
+//    }
 
 
 }

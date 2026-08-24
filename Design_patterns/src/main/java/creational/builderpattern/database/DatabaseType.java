@@ -1,4 +1,4 @@
-package creational.builderpattern;
+package creational.builderpattern.database;
 
 public enum DatabaseType {
     MYSQL,

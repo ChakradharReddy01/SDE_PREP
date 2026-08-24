@@ -1,8 +1,7 @@
-package creational.builderpattern;
+package creational.builderpattern.database;
 
 
 import lombok.Getter;
-import lombok.Setter;
 
 @Getter
 public class DataStore2 {

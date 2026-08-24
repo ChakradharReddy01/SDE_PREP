@@ -1,4 +1,11 @@
 package creational.builderpattern.ecommerce;
 
-public enum Items {
+
+import lombok.AllArgsConstructor;
+
+@AllArgsConstructor
+public class Items {
+    private String name;
+    private int price;
+    private int quantity;
 }

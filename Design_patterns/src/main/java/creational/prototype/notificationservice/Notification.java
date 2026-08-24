@@ -1,4 +1,5 @@
 package creational.prototype.notificationservice;
 
-public interface Notification {
+public interface Notification extends NotifyClonable {
+    Notification clone();
 }
