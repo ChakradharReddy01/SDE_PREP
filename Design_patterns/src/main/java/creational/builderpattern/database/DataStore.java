@@ -49,12 +49,29 @@ public class DataStore {
         }
 
         public DataStore build(){
+
+            boolean isvalidate=false;
+            try {
+                isvalidate=validate();
+            }catch (Exception e){
+                throw new RuntimeException();
+            }
             DataStore dataStore = new DataStore();
             dataStore.name = name;
             dataStore.host = host;
             dataStore.port = port;
             dataStore.type = type;
             return dataStore;
+        }
+
+        public boolean validate(){
+            if(type==null){
+                return false;
+            }
+            if(host==null){
+                return false;
+            }
+            return true;
         }
     }
 }
