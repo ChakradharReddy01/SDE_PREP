@@ -3,6 +3,7 @@
   <component name="ProjectModuleManager">
     <modules>
       <module fileurl="file://$PROJECT_DIR$/Arrays/Arrays.iml" filepath="$PROJECT_DIR$/Arrays/Arrays.iml" />
+      <module fileurl="file://$PROJECT_DIR$/Java_Streams/Java_Streams.iml" filepath="$PROJECT_DIR$/Java_Streams/Java_Streams.iml" />
       <module fileurl="file://$PROJECT_DIR$/Recursion/Recursion.iml" filepath="$PROJECT_DIR$/Recursion/Recursion.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/SDE_PREP.iml" filepath="$PROJECT_DIR$/.idea/SDE_PREP.iml" />
     </modules>
